@@ -42,7 +42,7 @@ public class InfinityArmorMod implements ModInitializer {
                         player.setHealth(player.getMaxHealth());
                     }
                     player.getHungerManager().setFoodLevel(20);
-                    player.getHungerManager().setSaturationLevelClient(20.0F);
+                    player.getHungerManager().setSaturationLevel(20.0F);
                     player.extinguish();
 
                     player.addStatusEffect(new StatusEffectInstance(StatusEffects.NIGHT_VISION, 300, 0, true, false, false));
