@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "infinityarmor",
+  "version": "${version}",
+  "name": "Infinity Armor",
+  "description": "Lightweight invincible Infinity Armor with full-set flight and immunity.",
+  "authors": ["Raiyan"],
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "net.example.infinityarmor.InfinityArmorMod"
+    ]
+  },
+  "mixins": [
+    "infinityarmor.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.18.0",
+    "fabric": "*",
+    "minecraft": "~1.16.5",
+    "java": ">=8"
+  }
+}
