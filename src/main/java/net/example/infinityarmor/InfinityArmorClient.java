@@ -104,7 +104,7 @@ public class InfinityArmorClient implements ClientModInitializer {
                 return;
             }
 
-            VertexConsumer consumer = vertexConsumers.getBuffer(RenderLayer.getEntityCutout(ANGLERFISH_TEXTURE));
+            VertexConsumer consumer = vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(ANGLERFISH_TEXTURE));
 
             matrices.push();
             if (entity.isInSneakingPose()) {
