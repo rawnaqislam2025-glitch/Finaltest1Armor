@@ -27,8 +27,13 @@ public abstract class LivingEntityMixin {
 
     @Inject(method = "takeKnockback", at = @At("HEAD"), cancellable = true)
     private void infinityarmor$cancelKnockback(float strength, double x, double z, CallbackInfo ci) {
-        if ((Object) this instanceof PlayerEntity && InfinityArmorMod.hasFullSet((PlayerEntity) (Object) this)) {
-            ci.cancel();
+        if ((Object) this instanceof PlayerEntity) {
+            PlayerEntity player = (PlayerEntity) (Object) this;
+            if (InfinityArmorMod.hasFullSet(player)) {
+                player.setVelocity(0.0, 0.0, 0.0);
+                player.velocityModified = true;
+                ci.cancel();
+            }
         }
     }
 
