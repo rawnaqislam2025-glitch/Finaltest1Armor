@@ -121,21 +121,22 @@ public class InfinityArmorClient implements ClientModInitializer {
                 avgX *= 0.25f;
                 avgY *= 0.25f;
 
-                if (avgY >= 1.35f) {
+                if (avgY >= 1.35f && avgY <= 2.05f) {
                     headQuads.add(quad);
-                } else if (avgY >= 0.75f) {
+                } else if (avgY >= 0.75f && avgY < 1.35f) {
                     bodyQuads.add(quad);
-                } else if (avgX >= 0.5f) {
-                    rightLegQuads.add(quad);
-                } else {
-                    leftLegQuads.add(quad);
+                } else if (avgY < 0.75f) {
+                    if (avgX >= 0.5f) {
+                        rightLegQuads.add(quad);
+                    } else {
+                        leftLegQuads.add(quad);
+                    }
                 }
             }
 
             VertexConsumer consumer = vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(ANGLERFISH_TEXTURE));
             M model = this.getContextModel();
 
-            // Convert from block space (0..1) into 16px model space with Y flipped down
             if (hasHead) {
                 renderBoneQuads(matrices, consumer, model.head, headQuads, -0.5, 1.5, -0.5, light);
             }
