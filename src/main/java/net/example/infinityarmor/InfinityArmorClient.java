@@ -1,9 +1,6 @@
 package net.example.infinityarmor;
 
 import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.model.ModelLoadingRegistry;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumer;
@@ -11,55 +8,33 @@ import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.feature.FeatureRenderer;
 import net.minecraft.client.render.entity.feature.FeatureRendererContext;
 import net.minecraft.client.render.entity.model.BipedEntityModel;
-import net.minecraft.client.render.model.BakedModel;
-import net.minecraft.client.render.model.BakedQuad;
-import net.minecraft.client.util.ModelIdentifier;
+import net.minecraft.client.render.item.ItemRenderer;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.Identifier;
-import net.minecraft.util.math.Direction;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Random;
 
 public class InfinityArmorClient implements ClientModInitializer {
     public static final String MOD_ID = "infinityarmor";
-    public static final ModelIdentifier ARMOR_MODEL_ID =
-            new ModelIdentifier("infinityarmor:anglerfish_armor#inventory");
-    public static final Identifier ANGLERFISH_TEXTURE =
-            new Identifier("infinityarmor", "textures/block/anglerfish_armor.png");
-
-    private static final Random QUAD_RANDOM = new Random();
-    private static boolean loggedMissingModel = false;
+    public static final Identifier ARMOR_TEXTURE =
+            new Identifier("minecraft", "textures/models/armor/infinity_layer_1.png");
+    public static final Identifier LEGS_TEXTURE =
+            new Identifier("minecraft", "textures/models/armor/infinity_layer_2.png");
 
     @Override
     public void onInitializeClient() {
-        ModelLoadingRegistry.INSTANCE.registerModelProvider((manager, out) -> out.accept(ARMOR_MODEL_ID));
     }
 
     public static boolean isInfinityArmor(ItemStack stack) {
         return !stack.isEmpty() && stack.getItem() instanceof InfinityArmorItem;
     }
 
-    public static BakedModel getArmorBakedModel() {
-        MinecraftClient client = MinecraftClient.getInstance();
-        BakedModel missing = client.getBakedModelManager().getMissingModel();
-        BakedModel model = client.getBakedModelManager().getModel(ARMOR_MODEL_ID);
-        if (model == null || model == missing) {
-            if (!loggedMissingModel) {
-                loggedMissingModel = true;
-                System.err.println("[InfinityArmor] Missing baked model: " + ARMOR_MODEL_ID);
-            }
-            return null;
-        }
-        return model;
-    }
-
     public static class AnglerfishArmorFeatureRenderer<T extends LivingEntity, M extends BipedEntityModel<T>>
             extends FeatureRenderer<T, M> {
+
+        private final InfinityArmorModel<T> mainArmorModel = new InfinityArmorModel<>(0.5F, 64, 32);
+        private final InfinityArmorModel<T> leggingsModel = new InfinityArmorModel<>(0.25F, 64, 32);
 
         public AnglerfishArmorFeatureRenderer(FeatureRendererContext<T, M> context) {
             super(context);
@@ -78,100 +53,42 @@ public class InfinityArmorClient implements ClientModInitializer {
                 float headYaw,
                 float headPitch
         ) {
-            boolean hasHead = isInfinityArmor(entity.getEquippedStack(EquipmentSlot.HEAD));
-            boolean hasChest = isInfinityArmor(entity.getEquippedStack(EquipmentSlot.CHEST));
-            boolean hasLegs = isInfinityArmor(entity.getEquippedStack(EquipmentSlot.LEGS));
-            boolean hasFeet = isInfinityArmor(entity.getEquippedStack(EquipmentSlot.FEET));
-
-            if (!hasHead && !hasChest && !hasLegs && !hasFeet) {
-                return;
-            }
-
-            BakedModel bakedModel = getArmorBakedModel();
-            if (bakedModel == null) {
-                return;
-            }
-
-            List<BakedQuad> allQuads = new ArrayList<>();
-            for (Direction dir : Direction.values()) {
-                QUAD_RANDOM.setSeed(42L);
-                allQuads.addAll(bakedModel.getQuads(null, dir, QUAD_RANDOM));
-            }
-            QUAD_RANDOM.setSeed(42L);
-            allQuads.addAll(bakedModel.getQuads(null, null, QUAD_RANDOM));
-
-            if (allQuads.isEmpty()) {
-                return;
-            }
-
-            List<BakedQuad> headQuads = new ArrayList<>();
-            List<BakedQuad> bodyQuads = new ArrayList<>();
-            List<BakedQuad> rightLegQuads = new ArrayList<>();
-            List<BakedQuad> leftLegQuads = new ArrayList<>();
-
-            for (BakedQuad quad : allQuads) {
-                int[] data = quad.getVertexData();
-                float avgX = 0f;
-                float avgY = 0f;
-                for (int i = 0; i < 4; i++) {
-                    int offset = i * 8;
-                    avgX += Float.intBitsToFloat(data[offset]);
-                    avgY += Float.intBitsToFloat(data[offset + 1]);
-                }
-                avgX *= 0.25f;
-                avgY *= 0.25f;
-
-                if (avgY >= 1.35f && avgY <= 2.0f) {
-                    headQuads.add(quad);
-                } else if (avgY >= 0.75f && avgY < 1.35f) {
-                    bodyQuads.add(quad);
-                } else if (avgY < 0.75f) {
-                    if (avgX >= 0.5f) {
-                        rightLegQuads.add(quad);
-                    } else {
-                        leftLegQuads.add(quad);
-                    }
-                }
-            }
-
-            VertexConsumer consumer = vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(ANGLERFISH_TEXTURE));
-            M model = this.getContextModel();
-
-            if (hasHead) {
-                renderBoneQuads(matrices, consumer, model.head, headQuads, -0.5, 0.5, -0.5, light);
-            }
-            if (hasChest) {
-                renderBoneQuads(matrices, consumer, model.body, bodyQuads, -0.5, 0.75, -0.5, light);
-            }
-            if (hasLegs || hasFeet) {
-                renderBoneQuads(matrices, consumer, model.rightLeg, rightLegQuads, -0.375, 0.0, -0.5, light);
-                renderBoneQuads(matrices, consumer, model.leftLeg, leftLegQuads, -0.625, 0.0, -0.5, light);
-            }
+            renderArmorSlot(matrices, vertexConsumers, entity, EquipmentSlot.CHEST, light);
+            renderArmorSlot(matrices, vertexConsumers, entity, EquipmentSlot.LEGS, light);
+            renderArmorSlot(matrices, vertexConsumers, entity, EquipmentSlot.FEET, light);
+            renderArmorSlot(matrices, vertexConsumers, entity, EquipmentSlot.HEAD, light);
         }
 
-        private void renderBoneQuads(
+        private void renderArmorSlot(
                 MatrixStack matrices,
-                VertexConsumer consumer,
-                ModelPart bone,
-                List<BakedQuad> quads,
-                double offsetX,
-                double offsetY,
-                double offsetZ,
+                VertexConsumerProvider vertexConsumers,
+                T entity,
+                EquipmentSlot slot,
                 int light
         ) {
-            if (quads.isEmpty()) {
+            ItemStack stack = entity.getEquippedStack(slot);
+            if (!isInfinityArmor(stack)) {
                 return;
             }
-            matrices.push();
-            bone.rotate(matrices);
-            matrices.scale(1.0f, -1.0f, 1.0f);
-            matrices.translate(offsetX, offsetY, offsetZ);
 
-            MatrixStack.Entry entry = matrices.peek();
-            for (BakedQuad quad : quads) {
-                consumer.quad(entry, quad, 1.0f, 1.0f, 1.0f, light, OverlayTexture.DEFAULT_UV);
-            }
-            matrices.pop();
+            boolean isLegs = (slot == EquipmentSlot.LEGS);
+            InfinityArmorModel<T> armorModel = isLegs ? leggingsModel : mainArmorModel;
+            Identifier texture = isLegs ? LEGS_TEXTURE : ARMOR_TEXTURE;
+
+            // Sync exact pose, sneak state, arm swings, head yaw/pitch, and leg stride from player
+            this.getContextModel().setAttributes(armorModel);
+            armorModel.setSlotVisibility(slot);
+
+            // Full-bright Avaritia glow (0xF000F0 = 15728880) + enchanted glint support
+            int fullBright = 15728880;
+            VertexConsumer consumer = ItemRenderer.getArmorGlintConsumer(
+                    vertexConsumers,
+                    RenderLayer.getArmorCutoutNoCull(texture),
+                    false,
+                    stack.hasGlint()
+            );
+
+            armorModel.render(matrices, consumer, fullBright, OverlayTexture.DEFAULT_UV, 1.0F, 1.0F, 1.0F, 1.0F);
         }
     }
 }
