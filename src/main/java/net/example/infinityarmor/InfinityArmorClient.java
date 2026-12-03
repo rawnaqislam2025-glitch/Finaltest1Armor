@@ -12,7 +12,6 @@ import net.minecraft.client.render.entity.feature.FeatureRendererContext;
 import net.minecraft.client.render.entity.model.BipedEntityModel;
 import net.minecraft.client.render.model.BakedModel;
 import net.minecraft.client.render.model.BakedQuad;
-import net.minecraft.client.texture.Sprite;
 import net.minecraft.client.util.ModelIdentifier;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.EquipmentSlot;
@@ -116,60 +115,9 @@ public class InfinityArmorClient implements ClientModInitializer {
 
             MatrixStack.Entry entry = matrices.peek();
             for (BakedQuad quad : quads) {
-                writeQuadWithRemappedUV(entry, consumer, quad, light, OverlayTexture.DEFAULT_UV);
+                consumer.quad(entry, quad, 1.0f, 1.0f, 1.0f, light, OverlayTexture.DEFAULT_UV);
             }
             matrices.pop();
-        }
-
-        private static void writeQuadWithRemappedUV(
-                MatrixStack.Entry entry,
-                VertexConsumer consumer,
-                BakedQuad quad,
-                int light,
-                int overlay
-        ) {
-            int[] vertexData = quad.getVertexData();
-            if (vertexData == null || vertexData.length < 32) {
-                consumer.quad(entry, quad, 1.0f, 1.0f, 1.0f, light, overlay);
-                return;
-            }
-
-            Sprite sprite = quad.getSprite();
-            float minU = sprite != null ? sprite.getMinU() : 0.0f;
-            float maxU = sprite != null ? sprite.getMaxU() : 1.0f;
-            float minV = sprite != null ? sprite.getMinV() : 0.0f;
-            float maxV = sprite != null ? sprite.getMaxV() : 1.0f;
-            float spanU = (maxU - minU) != 0.0f ? (maxU - minU) : 1.0f;
-            float spanV = (maxV - minV) != 0.0f ? (maxV - minV) : 1.0f;
-
-            Direction face = quad.getFace();
-            float nx = face.getOffsetX();
-            float ny = face.getOffsetY();
-            float nz = face.getOffsetZ();
-
-            // 8 ints per vertex in 1.16.5 BakedQuad: x, y, z, color, u, v, light, normal
-            for (int v = 0; v < 4; v++) {
-                int base = v * 8;
-                float x = Float.intBitsToFloat(vertexData[base]);
-                float y = Float.intBitsToFloat(vertexData[base + 1]);
-                float z = Float.intBitsToFloat(vertexData[base + 2]);
-
-                float rawU = Float.intBitsToFloat(vertexData[base + 4]);
-                float rawV = Float.intBitsToFloat(vertexData[base + 5]);
-
-                float u = Math.max(0.0f, Math.min(1.0f, (rawU - minU) / spanU));
-                float texV = Math.max(0.0f, Math.min(1.0f, (rawV - minV) / spanV));
-
-                consumer.vertex(
-                        entry.getModel(),
-                        x, y, z
-                ).color(1.0f, 1.0f, 1.0f, 1.0f)
-                 .texture(u, texV)
-                 .overlay(overlay)
-                 .light(light)
-                 .normal(entry.getNormal(), nx, ny, nz)
-                 .next();
-            }
         }
     }
 }
