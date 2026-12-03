@@ -23,10 +23,10 @@ public class InfinityArmorClient implements ClientModInitializer {
     public static final String MOD_ID = "infinityarmor";
     public static final Identifier ARMOR_MODEL_ID =
             new Identifier(MOD_ID, "item/anglerfish_armor");
-    public static final ModelIdentifier ARMOR_ITEM_MODEL_ID =
-            new ModelIdentifier(MOD_ID, "anglerfish_armor", "inventory");
-    public static final ModelIdentifier ARMOR_RAW_MODEL_ID =
+    public static final ModelIdentifier ARMOR_BAKED_MODEL_ID =
             new ModelIdentifier(ARMOR_MODEL_ID, "inventory");
+    public static final ModelIdentifier ARMOR_ITEM_MODEL_ID =
+            new ModelIdentifier(MOD_ID + ":anglerfish_armor", "inventory");
     public static final Identifier ARMOR_TEXTURE_ID =
             new Identifier(MOD_ID, "textures/block/anglerfish_armor.png");
 
@@ -43,14 +43,16 @@ public class InfinityArmorClient implements ClientModInitializer {
 
     public static BakedModel getArmorBakedModel() {
         MinecraftClient client = MinecraftClient.getInstance();
-        BakedModel model = client.getBakedModelManager().getModel(ARMOR_ITEM_MODEL_ID);
-        if (model == null || model == client.getBakedModelManager().getMissingModel()) {
-            model = client.getBakedModelManager().getModel(ARMOR_RAW_MODEL_ID);
+        BakedModel missing = client.getBakedModelManager().getMissingModel();
+
+        BakedModel model = client.getBakedModelManager().getModel(ARMOR_BAKED_MODEL_ID);
+        if (model == null || model == missing) {
+            model = client.getBakedModelManager().getModel(ARMOR_ITEM_MODEL_ID);
         }
-        if (model == null || model == client.getBakedModelManager().getMissingModel()) {
+        if (model == null || model == missing) {
             if (!loggedMissingModel) {
                 loggedMissingModel = true;
-                System.err.println("[InfinityArmor] Could not find baked model for anglerfish_armor!");
+                System.err.println("[InfinityArmor] Missing baked model for anglerfish_armor");
             }
             return null;
         }
@@ -94,6 +96,9 @@ public class InfinityArmorClient implements ClientModInitializer {
             VertexConsumer consumer = vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(ARMOR_TEXTURE_ID));
 
             matrices.push();
+            if (entity.isInSneakingPose()) {
+                matrices.translate(0.0, 0.2, 0.0);
+            }
             matrices.scale(1.0f / 16.0f, 1.0f / 16.0f, 1.0f / 16.0f);
             matrices.multiply(new Quaternion(0.0f, 0.0f, 180.0f, true));
             matrices.translate(-8.0f, -24.0f, -8.0f);
