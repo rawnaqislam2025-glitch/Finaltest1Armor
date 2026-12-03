@@ -17,7 +17,6 @@ import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.item.ItemStack;
-import net.minecraft.util.Identifier;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Quaternion;
 
@@ -28,7 +27,7 @@ import java.util.Random;
 public class InfinityArmorClient implements ClientModInitializer {
     public static final String MOD_ID = "infinityarmor";
     public static final ModelIdentifier ARMOR_MODEL_ID =
-            new ModelIdentifier(new Identifier(MOD_ID, "item/anglerfish_armor"), "inventory");
+            new ModelIdentifier("infinityarmor:anglerfish_armor#inventory");
 
     private static boolean loggedMissingModel = false;
 
@@ -108,9 +107,8 @@ public class InfinityArmorClient implements ClientModInitializer {
             if (entity.isInSneakingPose()) {
                 matrices.translate(0.0, 0.2, 0.0);
             }
-            matrices.scale(1.0f / 16.0f, 1.0f / 16.0f, 1.0f / 16.0f);
-            matrices.multiply(new Quaternion(0.0f, 0.0f, 180.0f, true));
-            matrices.translate(-8.0f, -24.0f, -8.0f);
+            matrices.multiply(new Quaternion(180.0f, 0.0f, 0.0f, true));
+            matrices.translate(-0.5, -1.5, -0.5);
 
             MatrixStack.Entry entry = matrices.peek();
             for (BakedQuad quad : quads) {
