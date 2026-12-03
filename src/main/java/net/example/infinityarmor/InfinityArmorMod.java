@@ -1,56 +1,80 @@
 package net.example.infinityarmor;
 
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.item.ArmorItem;
-import net.minecraft.item.ArmorMaterial;
-import net.minecraft.item.Items;
-import net.minecraft.recipe.Ingredient;
-import net.minecraft.sound.SoundEvent;
-import net.minecraft.sound.SoundEvents;
+import net.minecraft.entity.effect.StatusEffectInstance;
+import net.minecraft.entity.effect.StatusEffects;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemGroup;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.registry.Registry;
 
-public class InfinityArmorMaterial implements ArmorMaterial {
-    public static final InfinityArmorMaterial INSTANCE = new InfinityArmorMaterial();
-    private static final int[] BASE_DURABILITY = new int[]{13, 15, 16, 11};
-    // Indexed by EquipmentSlot.getEntitySlotId(): 0=FEET, 1=LEGS, 2=CHEST, 3=HEAD
-    private static final int[] PROTECTION_VALUES = new int[]{10, 20, 16, 10};
+public class InfinityArmorMod implements ModInitializer {
+    public static final String MOD_ID = "infinityarmor";
 
-    @Override
-    public int getDurability(EquipmentSlot slot) {
-        return BASE_DURABILITY[slot.getEntitySlotId()] * 100;
+    public static final Item INFINITY_HELMET = registerItem(
+            "infinity_helmet",
+            new InfinityArmorItem(InfinityArmorMaterial.INSTANCE, EquipmentSlot.HEAD, createSettings())
+    );
+    public static final Item INFINITY_CHESTPLATE = registerItem(
+            "infinity_chestplate",
+            new InfinityArmorItem(InfinityArmorMaterial.INSTANCE, EquipmentSlot.CHEST, createSettings())
+    );
+    public static final Item INFINITY_LEGGINGS = registerItem(
+            "infinity_leggings",
+            new InfinityArmorItem(InfinityArmorMaterial.INSTANCE, EquipmentSlot.LEGS, createSettings())
+    );
+    public static final Item INFINITY_BOOTS = registerItem(
+            "infinity_boots",
+            new InfinityArmorItem(InfinityArmorMaterial.INSTANCE, EquipmentSlot.FEET, createSettings())
+    );
+
+    private static Item.Settings createSettings() {
+        return new Item.Settings().group(ItemGroup.COMBAT).fireproof();
+    }
+
+    private static Item registerItem(String name, Item item) {
+        return Registry.register(Registry.ITEM, new Identifier(MOD_ID, name), item);
+    }
+
+    public static boolean hasFullSet(PlayerEntity player) {
+        if (player == null) {
+            return false;
+        }
+        return player.getEquippedStack(EquipmentSlot.HEAD).getItem() == INFINITY_HELMET
+                && player.getEquippedStack(EquipmentSlot.CHEST).getItem() == INFINITY_CHESTPLATE
+                && player.getEquippedStack(EquipmentSlot.LEGS).getItem() == INFINITY_LEGGINGS
+                && player.getEquippedStack(EquipmentSlot.FEET).getItem() == INFINITY_BOOTS;
     }
 
     @Override
-    public int getProtectionAmount(EquipmentSlot slot) {
-        return PROTECTION_VALUES[slot.getEntitySlotId()];
-    }
+    public void onInitialize() {
+        ServerTickEvents.END_SERVER_TICK.register(server -> {
+            for (PlayerEntity player : server.getPlayerManager().getPlayerList()) {
+                if (hasFullSet(player)) {
+                    player.setHealth(player.getMaxHealth());
+                    player.getHungerManager().setFoodLevel(20);
+                    player.getHungerManager().setSaturationLevel(20.0f);
+                    player.extinguish();
 
-    @Override
-    public int getEnchantability() {
-        return 30;
-    }
+                    player.addStatusEffect(new StatusEffectInstance(StatusEffects.NIGHT_VISION, 260, 0, false, false, false));
+                    player.addStatusEffect(new StatusEffectInstance(StatusEffects.WATER_BREATHING, 260, 0, false, false, false));
+                    player.addStatusEffect(new StatusEffectInstance(StatusEffects.FIRE_RESISTANCE, 260, 0, false, false, false));
+                    player.addStatusEffect(new StatusEffectInstance(StatusEffects.SPEED, 60, 1, false, false, false));
 
-    @Override
-    public SoundEvent getEquipSound() {
-        return SoundEvents.ITEM_ARMOR_EQUIP_NETHERITE;
-    }
-
-    @Override
-    public Ingredient getRepairIngredient() {
-        return Ingredient.ofItems(Items.NETHER_STAR);
-    }
-
-    @Override
-    public String getName() {
-        return "infinity";
-    }
-
-    @Override
-    public float getToughness() {
-        return 10.0F;
-    }
-
-    @Override
-    public float getKnockbackResistance() {
-        return 1.0F;
+                    if (!player.abilities.allowFlying) {
+                        player.abilities.allowFlying = true;
+                        player.sendAbilitiesUpdate();
+                    }
+                } else if (!player.isCreative() && !player.isSpectator() && player.abilities.allowFlying) {
+                    player.abilities.allowFlying = false;
+                    player.abilities.flying = false;
+                    player.sendAbilitiesUpdate();
+                }
+            }
+        });
     }
 }
