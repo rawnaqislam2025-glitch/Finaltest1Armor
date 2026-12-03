@@ -20,7 +20,6 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Quaternion;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -106,7 +105,7 @@ public class InfinityArmorClient implements ClientModInitializer {
             }
 
             List<BakedQuad> headQuads = new ArrayList<>();
-            List<BakedQuad> chestQuads = new ArrayList<>();
+            List<BakedQuad> bodyQuads = new ArrayList<>();
             List<BakedQuad> rightLegQuads = new ArrayList<>();
             List<BakedQuad> leftLegQuads = new ArrayList<>();
 
@@ -119,14 +118,13 @@ public class InfinityArmorClient implements ClientModInitializer {
                     avgX += Float.intBitsToFloat(data[offset]);
                     avgY += Float.intBitsToFloat(data[offset + 1]);
                 }
-                avgX *= 0.25f; // 0..1 block space (0.5 = center)
-                avgY *= 0.25f; // 0..2 block space (1.5 = neck, 0.75 = waist)
+                avgX *= 0.25f;
+                avgY *= 0.25f;
 
-                // Blockbench model Y: head is 21..32 (1.31..2.0), chest/shoulders 11..28 (0.68..1.75), legs -1..13 (-0.06..0.81)
                 if (avgY >= 1.38f && avgX >= 0.15f && avgX <= 0.85f) {
                     headQuads.add(quad);
                 } else if (avgY >= 0.72f) {
-                    chestQuads.add(quad);
+                    bodyQuads.add(quad);
                 } else if (avgX >= 0.5f) {
                     rightLegQuads.add(quad);
                 } else {
@@ -138,14 +136,14 @@ public class InfinityArmorClient implements ClientModInitializer {
             M model = this.getContextModel();
 
             if (hasHead) {
-                renderPartQuads(matrices, consumer, model.head, headQuads, 0.0, 1.5, 0.0, light);
+                renderPartQuads(matrices, consumer, model.head, headQuads, -0.5, -1.5, -0.5, light);
             }
             if (hasChest) {
-                renderPartQuads(matrices, consumer, model.torso, chestQuads, 0.0, 1.5, 0.0, light);
+                renderPartQuads(matrices, consumer, model.body, bodyQuads, -0.5, -1.5, -0.5, light);
             }
             if (hasLegs || hasFeet) {
-                renderPartQuads(matrices, consumer, model.rightLeg, rightLegQuads, 0.125, 0.75, 0.0, light);
-                renderPartQuads(matrices, consumer, model.leftLeg, leftLegQuads, -0.125, 0.75, 0.0, light);
+                renderPartQuads(matrices, consumer, model.rightLeg, rightLegQuads, -0.375, -0.75, -0.5, light);
+                renderPartQuads(matrices, consumer, model.leftLeg, leftLegQuads, -0.625, -0.75, -0.5, light);
             }
         }
 
@@ -154,9 +152,9 @@ public class InfinityArmorClient implements ClientModInitializer {
                 VertexConsumer consumer,
                 ModelPart bone,
                 List<BakedQuad> quads,
-                double pivotX,
-                double pivotY,
-                double pivotZ,
+                double offsetX,
+                double offsetY,
+                double offsetZ,
                 int light
         ) {
             if (quads.isEmpty()) {
@@ -164,9 +162,7 @@ public class InfinityArmorClient implements ClientModInitializer {
             }
             matrices.push();
             bone.rotate(matrices);
-            // Convert from bone-local space back to Blockbench world-origin space (1.5 = 24px neck, 0.75 = 12px hip)
-            matrices.multiply(new Quaternion(180.0f, 0.0f, 0.0f, true));
-            matrices.translate(-0.5 + pivotX, -pivotY, -0.5 + pivotZ);
+            matrices.translate(offsetX, offsetY, offsetZ);
 
             MatrixStack.Entry entry = matrices.peek();
             for (BakedQuad quad : quads) {
