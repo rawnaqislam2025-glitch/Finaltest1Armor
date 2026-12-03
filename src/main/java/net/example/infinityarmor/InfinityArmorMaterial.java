@@ -1,6 +1,7 @@
 package net.example.infinityarmor;
 
 import net.minecraft.entity.EquipmentSlot;
+import net.minecraft.item.ArmorItem;
 import net.minecraft.item.ArmorMaterial;
 import net.minecraft.item.Items;
 import net.minecraft.recipe.Ingredient;
@@ -9,11 +10,13 @@ import net.minecraft.sound.SoundEvents;
 
 public class InfinityArmorMaterial implements ArmorMaterial {
     public static final InfinityArmorMaterial INSTANCE = new InfinityArmorMaterial();
-    private static final int[] PROTECTION_VALUES = new int[]{10, 16, 20, 10};
+    private static final int[] BASE_DURABILITY = new int[]{13, 15, 16, 11};
+    // Indexed by EquipmentSlot.getEntitySlotId(): 0=FEET, 1=LEGS, 2=CHEST, 3=HEAD
+    private static final int[] PROTECTION_VALUES = new int[]{10, 20, 16, 10};
 
     @Override
     public int getDurability(EquipmentSlot slot) {
-        return 0;
+        return BASE_DURABILITY[slot.getEntitySlotId()] * 100;
     }
 
     @Override
