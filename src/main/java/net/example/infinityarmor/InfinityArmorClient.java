@@ -30,7 +30,7 @@ public class InfinityArmorClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        ModelLoadingRegistry.INSTANCE.registerModelProvider((manager, out) -> out.accept(ARMOR_MODEL_ID));
+        ModelLoadingRegistry.INSTANCE.registerModelProvider((manager, out) -> out.accept(ARMOR_BAKED_MODEL_ID));
     }
 
     public static boolean isInfinityArmor(ItemStack stack) {
