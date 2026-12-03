@@ -14,11 +14,11 @@ import net.minecraft.client.render.model.BakedModel;
 import net.minecraft.client.render.model.BakedQuad;
 import net.minecraft.client.util.ModelIdentifier;
 import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.client.util.math.Vec3f;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.math.Direction;
+import net.minecraft.util.math.Quaternion;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -29,6 +29,7 @@ public class InfinityArmorClient implements ClientModInitializer {
     public static final ModelIdentifier ARMOR_MODEL_ID =
             new ModelIdentifier("infinityarmor:anglerfish_armor#inventory");
 
+    private static final Random QUAD_RANDOM = new Random();
     private static boolean loggedMissingModel = false;
 
     @Override
@@ -56,8 +57,6 @@ public class InfinityArmorClient implements ClientModInitializer {
 
     public static class AnglerfishArmorFeatureRenderer<T extends LivingEntity, M extends BipedEntityModel<T>>
             extends FeatureRenderer<T, M> {
-
-        private final Random quadRandom = new Random();
 
         public AnglerfishArmorFeatureRenderer(FeatureRendererContext<T, M> context) {
             super(context);
@@ -92,11 +91,11 @@ public class InfinityArmorClient implements ClientModInitializer {
 
             List<BakedQuad> quads = new ArrayList<>();
             for (Direction dir : Direction.values()) {
-                quadRandom.setSeed(42L);
-                quads.addAll(bakedModel.getQuads(null, dir, quadRandom));
+                QUAD_RANDOM.setSeed(42L);
+                quads.addAll(bakedModel.getQuads(null, dir, QUAD_RANDOM));
             }
-            quadRandom.setSeed(42L);
-            quads.addAll(bakedModel.getQuads(null, null, quadRandom));
+            QUAD_RANDOM.setSeed(42L);
+            quads.addAll(bakedModel.getQuads(null, null, QUAD_RANDOM));
 
             if (quads.isEmpty()) {
                 return;
@@ -108,7 +107,7 @@ public class InfinityArmorClient implements ClientModInitializer {
             if (entity.isInSneakingPose()) {
                 matrices.translate(0.0, 0.2, 0.0);
             }
-            matrices.multiply(Vec3f.POSITIVE_X.getDegreesQuaternion(180.0f));
+            matrices.multiply(new Quaternion(180.0f, 0.0f, 0.0f, true));
             matrices.translate(-0.5, -1.5, -0.5);
 
             MatrixStack.Entry entry = matrices.peek();
