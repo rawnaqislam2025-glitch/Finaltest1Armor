@@ -4,7 +4,7 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.model.ModelLoadingRegistry;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.TexturedRenderLayers;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.feature.FeatureRenderer;
@@ -21,14 +21,8 @@ import net.minecraft.util.math.Quaternion;
 
 public class InfinityArmorClient implements ClientModInitializer {
     public static final String MOD_ID = "infinityarmor";
-    public static final Identifier ARMOR_MODEL_ID =
-            new Identifier(MOD_ID, "item/anglerfish_armor");
-    public static final ModelIdentifier ARMOR_BAKED_MODEL_ID =
-            new ModelIdentifier(ARMOR_MODEL_ID, "inventory");
-    public static final ModelIdentifier ARMOR_ITEM_MODEL_ID =
-            new ModelIdentifier(MOD_ID + ":anglerfish_armor", "inventory");
-    public static final Identifier ARMOR_TEXTURE_ID =
-            new Identifier(MOD_ID, "textures/block/anglerfish_armor.png");
+    public static final ModelIdentifier ARMOR_MODEL_ID =
+            new ModelIdentifier(new Identifier(MOD_ID, "item/anglerfish_armor"), "inventory");
 
     private static boolean loggedMissingModel = false;
 
@@ -44,15 +38,11 @@ public class InfinityArmorClient implements ClientModInitializer {
     public static BakedModel getArmorBakedModel() {
         MinecraftClient client = MinecraftClient.getInstance();
         BakedModel missing = client.getBakedModelManager().getMissingModel();
-
-        BakedModel model = client.getBakedModelManager().getModel(ARMOR_BAKED_MODEL_ID);
-        if (model == null || model == missing) {
-            model = client.getBakedModelManager().getModel(ARMOR_ITEM_MODEL_ID);
-        }
+        BakedModel model = client.getBakedModelManager().getModel(ARMOR_MODEL_ID);
         if (model == null || model == missing) {
             if (!loggedMissingModel) {
                 loggedMissingModel = true;
-                System.err.println("[InfinityArmor] Missing baked model for anglerfish_armor");
+                System.err.println("[InfinityArmor] Missing baked model: " + ARMOR_MODEL_ID);
             }
             return null;
         }
@@ -79,12 +69,12 @@ public class InfinityArmorClient implements ClientModInitializer {
                 float headYaw,
                 float headPitch
         ) {
-            boolean hasHead = isInfinityArmor(entity.getEquippedStack(EquipmentSlot.HEAD));
-            boolean hasChest = isInfinityArmor(entity.getEquippedStack(EquipmentSlot.CHEST));
-            boolean hasLegs = isInfinityArmor(entity.getEquippedStack(EquipmentSlot.LEGS));
-            boolean hasFeet = isInfinityArmor(entity.getEquippedStack(EquipmentSlot.FEET));
+            boolean equipped = isInfinityArmor(entity.getEquippedStack(EquipmentSlot.HEAD))
+                    || isInfinityArmor(entity.getEquippedStack(EquipmentSlot.CHEST))
+                    || isInfinityArmor(entity.getEquippedStack(EquipmentSlot.LEGS))
+                    || isInfinityArmor(entity.getEquippedStack(EquipmentSlot.FEET));
 
-            if (!hasHead && !hasChest && !hasLegs && !hasFeet) {
+            if (!equipped) {
                 return;
             }
 
@@ -93,7 +83,7 @@ public class InfinityArmorClient implements ClientModInitializer {
                 return;
             }
 
-            VertexConsumer consumer = vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(ARMOR_TEXTURE_ID));
+            VertexConsumer consumer = vertexConsumers.getBuffer(TexturedRenderLayers.getEntityCutout());
 
             matrices.push();
             if (entity.isInSneakingPose()) {
@@ -103,16 +93,13 @@ public class InfinityArmorClient implements ClientModInitializer {
             matrices.multiply(new Quaternion(0.0f, 0.0f, 180.0f, true));
             matrices.translate(-8.0f, -24.0f, -8.0f);
 
-            MinecraftClient.getInstance().getBlockRenderManager().getModelRenderer().render(
-                    matrices.peek(),
-                    consumer,
-                    null,
+            MinecraftClient.getInstance().getItemRenderer().renderBakedItemModel(
                     bakedModel,
-                    1.0f,
-                    1.0f,
-                    1.0f,
+                    ItemStack.EMPTY,
                     light,
-                    OverlayTexture.DEFAULT_UV
+                    OverlayTexture.DEFAULT_UV,
+                    matrices,
+                    consumer
             );
             matrices.pop();
         }
