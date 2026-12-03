@@ -11,6 +11,7 @@ import net.minecraft.client.render.entity.feature.FeatureRenderer;
 import net.minecraft.client.render.entity.feature.FeatureRendererContext;
 import net.minecraft.client.render.entity.model.BipedEntityModel;
 import net.minecraft.client.render.model.BakedModel;
+import net.minecraft.client.util.ModelIdentifier;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
@@ -22,6 +23,8 @@ public class InfinityArmorClient implements ClientModInitializer {
     public static final String MOD_ID = "infinityarmor";
     public static final Identifier ARMOR_MODEL_ID =
             new Identifier(MOD_ID, "item/anglerfish_armor");
+    public static final ModelIdentifier ARMOR_BAKED_MODEL_ID =
+            new ModelIdentifier(ARMOR_MODEL_ID, "inventory");
     public static final Identifier ARMOR_TEXTURE_ID =
             new Identifier(MOD_ID, "textures/block/anglerfish_armor.png");
 
@@ -63,7 +66,7 @@ public class InfinityArmorClient implements ClientModInitializer {
                 return;
             }
 
-            BakedModel bakedModel = MinecraftClient.getInstance().getBakedModelManager().getModel(ARMOR_MODEL_ID);
+            BakedModel bakedModel = MinecraftClient.getInstance().getBakedModelManager().getModel(ARMOR_BAKED_MODEL_ID);
             if (bakedModel == null) {
                 return;
             }
