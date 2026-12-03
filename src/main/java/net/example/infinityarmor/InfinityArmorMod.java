@@ -60,9 +60,9 @@ public class InfinityArmorMod implements ModInitializer {
     }
 
     public static boolean hasFullSet(PlayerEntity player) {
-        return player.inventory.getArmorStack(3).getItem() == INFINITY_HELMET
-                && player.inventory.getArmorStack(2).getItem() == INFINITY_CHESTPLATE
-                && player.inventory.getArmorStack(1).getItem() == INFINITY_LEGGINGS
-                && player.inventory.getArmorStack(0).getItem() == INFINITY_BOOTS;
+        return player.getEquippedStack(EquipmentSlot.HEAD).getItem() == INFINITY_HELMET
+                && player.getEquippedStack(EquipmentSlot.CHEST).getItem() == INFINITY_CHESTPLATE
+                && player.getEquippedStack(EquipmentSlot.LEGS).getItem() == INFINITY_LEGGINGS
+                && player.getEquippedStack(EquipmentSlot.FEET).getItem() == INFINITY_BOOTS;
     }
 }
