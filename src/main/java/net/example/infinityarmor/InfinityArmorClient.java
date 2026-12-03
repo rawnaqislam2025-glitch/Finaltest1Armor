@@ -104,41 +104,68 @@ public class InfinityArmorClient implements ClientModInitializer {
                 return;
             }
 
-            // Use translucent/cutout entity layer matching Avaritia-style custom 3D armor rendering
-            VertexConsumer consumer = vertexConsumers.getBuffer(RenderLayer.getEntityTranslucent(ANGLERFISH_TEXTURE));
+            List<BakedQuad> headQuads = new ArrayList<>();
+            List<BakedQuad> bodyQuads = new ArrayList<>();
+            List<BakedQuad> rightLegQuads = new ArrayList<>();
+            List<BakedQuad> leftLegQuads = new ArrayList<>();
+
+            for (BakedQuad quad : allQuads) {
+                int[] data = quad.getVertexData();
+                float avgX = 0f;
+                float avgY = 0f;
+                for (int i = 0; i < 4; i++) {
+                    int offset = i * 8;
+                    avgX += Float.intBitsToFloat(data[offset]);
+                    avgY += Float.intBitsToFloat(data[offset + 1]);
+                }
+                avgX *= 0.25f;
+                avgY *= 0.25f;
+
+                if (avgY >= 1.35f && avgY <= 2.0f) {
+                    headQuads.add(quad);
+                } else if (avgY >= 0.75f && avgY < 1.35f) {
+                    bodyQuads.add(quad);
+                } else if (avgY < 0.75f) {
+                    if (avgX >= 0.5f) {
+                        rightLegQuads.add(quad);
+                    } else {
+                        leftLegQuads.add(quad);
+                    }
+                }
+            }
+
+            VertexConsumer consumer = vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(ANGLERFISH_TEXTURE));
             M model = this.getContextModel();
 
-            // In 1.16.5 BipedEntityModel:
-            // head pivot is at head center; body pivot is top of torso; legs pivot at hip (y ~ 12px)
             if (hasHead) {
-                renderOnBone(matrices, consumer, model.head, allQuads, -0.5, 0.5, -0.5, light);
+                renderBoneQuads(matrices, consumer, model.head, headQuads, -0.5, 0.5, -0.5, light);
             }
             if (hasChest) {
-                renderOnBone(matrices, consumer, model.body, allQuads, -0.5, 0.0, -0.5, light);
-                renderOnBone(matrices, consumer, model.rightArm, allQuads, -0.5, 0.125, -0.5, light);
-                renderOnBone(matrices, consumer, model.leftArm, allQuads, -0.5, 0.125, -0.5, light);
+                renderBoneQuads(matrices, consumer, model.body, bodyQuads, -0.5, 0.75, -0.5, light);
             }
             if (hasLegs || hasFeet) {
-                renderOnBone(matrices, consumer, model.rightLeg, allQuads, -0.5, 0.0, -0.5, light);
-                renderOnBone(matrices, consumer, model.leftLeg, allQuads, -0.5, 0.0, -0.5, light);
+                renderBoneQuads(matrices, consumer, model.rightLeg, rightLegQuads, -0.375, 0.0, -0.5, light);
+                renderBoneQuads(matrices, consumer, model.leftLeg, leftLegQuads, -0.625, 0.0, -0.5, light);
             }
         }
 
-        private void renderOnBone(
+        private void renderBoneQuads(
                 MatrixStack matrices,
                 VertexConsumer consumer,
                 ModelPart bone,
                 List<BakedQuad> quads,
-                double centerOffsetX,
-                double centerOffsetY,
-                double centerOffsetZ,
+                double offsetX,
+                double offsetY,
+                double offsetZ,
                 int light
         ) {
+            if (quads.isEmpty()) {
+                return;
+            }
             matrices.push();
             bone.rotate(matrices);
-            // Convert block-space BakedQuad vertices (0..1) to ModelPart pixel space (16px, Y down)
-            matrices.scale(16.0f, -16.0f, 16.0f);
-            matrices.translate(centerOffsetX, centerOffsetY, centerOffsetZ);
+            matrices.scale(1.0f, -1.0f, 1.0f);
+            matrices.translate(offsetX, offsetY, offsetZ);
 
             MatrixStack.Entry entry = matrices.peek();
             for (BakedQuad quad : quads) {
