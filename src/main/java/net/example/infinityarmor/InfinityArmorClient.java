@@ -92,62 +92,36 @@ public class InfinityArmorClient implements ClientModInitializer {
                 return;
             }
 
-            List<BakedQuad> allQuads = new ArrayList<>();
+            List<BakedQuad> quads = new ArrayList<>();
             for (Direction dir : Direction.values()) {
                 QUAD_RANDOM.setSeed(42L);
-                allQuads.addAll(bakedModel.getQuads(null, dir, QUAD_RANDOM));
+                quads.addAll(bakedModel.getQuads(null, dir, QUAD_RANDOM));
             }
             QUAD_RANDOM.setSeed(42L);
-            allQuads.addAll(bakedModel.getQuads(null, null, QUAD_RANDOM));
+            quads.addAll(bakedModel.getQuads(null, null, QUAD_RANDOM));
 
-            if (allQuads.isEmpty()) {
+            if (quads.isEmpty()) {
                 return;
-            }
-
-            List<BakedQuad> headQuads = new ArrayList<>();
-            List<BakedQuad> bodyQuads = new ArrayList<>();
-            List<BakedQuad> rightLegQuads = new ArrayList<>();
-            List<BakedQuad> leftLegQuads = new ArrayList<>();
-
-            for (BakedQuad quad : allQuads) {
-                int[] data = quad.getVertexData();
-                float avgX = 0f;
-                float avgY = 0f;
-                for (int i = 0; i < 4; i++) {
-                    int offset = i * 8;
-                    avgX += Float.intBitsToFloat(data[offset]);
-                    avgY += Float.intBitsToFloat(data[offset + 1]);
-                }
-                avgX *= 0.25f;
-                avgY *= 0.25f;
-
-                if (avgY >= 1.38f && avgX >= 0.15f && avgX <= 0.85f) {
-                    headQuads.add(quad);
-                } else if (avgY >= 0.72f) {
-                    bodyQuads.add(quad);
-                } else if (avgX >= 0.5f) {
-                    rightLegQuads.add(quad);
-                } else {
-                    leftLegQuads.add(quad);
-                }
             }
 
             VertexConsumer consumer = vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(ANGLERFISH_TEXTURE));
             M model = this.getContextModel();
 
             if (hasHead) {
-                renderPartQuads(matrices, consumer, model.head, headQuads, -0.5, -1.5, -0.5, light);
+                renderAligned(matrices, consumer, model.head, quads, -0.5, -0.5, -0.5, light);
             }
             if (hasChest) {
-                renderPartQuads(matrices, consumer, model.body, bodyQuads, -0.5, -1.5, -0.5, light);
+                renderAligned(matrices, consumer, model.body, quads, -0.5, 0.0, -0.5, light);
+                renderAligned(matrices, consumer, model.rightArm, quads, -0.1875, -0.125, -0.5, light);
+                renderAligned(matrices, consumer, model.leftArm, quads, -0.8125, -0.125, -0.5, light);
             }
             if (hasLegs || hasFeet) {
-                renderPartQuads(matrices, consumer, model.rightLeg, rightLegQuads, -0.375, -0.75, -0.5, light);
-                renderPartQuads(matrices, consumer, model.leftLeg, leftLegQuads, -0.625, -0.75, -0.5, light);
+                renderAligned(matrices, consumer, model.rightLeg, quads, -0.375, 0.0, -0.5, light);
+                renderAligned(matrices, consumer, model.leftLeg, quads, -0.625, 0.0, -0.5, light);
             }
         }
 
-        private void renderPartQuads(
+        private void renderAligned(
                 MatrixStack matrices,
                 VertexConsumer consumer,
                 ModelPart bone,
@@ -157,9 +131,6 @@ public class InfinityArmorClient implements ClientModInitializer {
                 double offsetZ,
                 int light
         ) {
-            if (quads.isEmpty()) {
-                return;
-            }
             matrices.push();
             bone.rotate(matrices);
             matrices.translate(offsetX, offsetY, offsetZ);
