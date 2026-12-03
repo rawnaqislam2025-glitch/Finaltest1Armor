@@ -16,7 +16,7 @@ import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.Identifier;
-import net.minecraft.util.math.Vector3f;
+import net.minecraft.util.math.Quaternion;
 
 public class InfinityArmorClient implements ClientModInitializer {
     public static final String MOD_ID = "infinityarmor";
@@ -72,7 +72,7 @@ public class InfinityArmorClient implements ClientModInitializer {
 
             matrices.push();
             matrices.scale(1.0f / 16.0f, 1.0f / 16.0f, 1.0f / 16.0f);
-            matrices.multiply(Vector3f.POSITIVE_Z.getDegreesQuaternion(180.0f));
+            matrices.multiply(new Quaternion(0.0f, 0.0f, 180.0f, true));
             matrices.translate(-8.0f, -24.0f, -8.0f);
 
             MinecraftClient.getInstance().getBlockRenderManager().getModelRenderer().render(
