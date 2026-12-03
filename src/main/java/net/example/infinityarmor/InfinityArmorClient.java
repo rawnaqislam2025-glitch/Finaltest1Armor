@@ -2,23 +2,21 @@ package net.example.infinityarmor;
 
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.model.ModelLoadingRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.entity.PlayerEntityRenderer;
 import net.minecraft.client.render.entity.feature.FeatureRenderer;
 import net.minecraft.client.render.entity.feature.FeatureRendererContext;
 import net.minecraft.client.render.entity.model.BipedEntityModel;
 import net.minecraft.client.render.model.BakedModel;
 import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.client.util.math.Vector3f;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.math.Vector3f;
 
 public class InfinityArmorClient implements ClientModInitializer {
     public static final String MOD_ID = "infinityarmor";
@@ -29,17 +27,7 @@ public class InfinityArmorClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        // Ensures the standalone item/anglerfish_armor JSON is baked by BakedModelManager
         ModelLoadingRegistry.INSTANCE.registerModelProvider((manager, out) -> out.accept(ARMOR_MODEL_ID));
-
-        LivingEntityFeatureRendererRegistrationCallback.EVENT.register((entityType, entityRenderer, registrationHelper, context) -> {
-            if (entityRenderer instanceof PlayerEntityRenderer) {
-                @SuppressWarnings("unchecked")
-                FeatureRendererContext<LivingEntity, BipedEntityModel<LivingEntity>> bipedContext =
-                        (FeatureRendererContext<LivingEntity, BipedEntityModel<LivingEntity>>) entityRenderer;
-                registrationHelper.register(new AnglerfishArmorFeatureRenderer<>(bipedContext));
-            }
-        });
     }
 
     public static boolean isInfinityArmor(ItemStack stack) {
@@ -83,7 +71,6 @@ public class InfinityArmorClient implements ClientModInitializer {
             VertexConsumer consumer = vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(ARMOR_TEXTURE_ID));
 
             matrices.push();
-            // Align Blockbench 0..16 model space (y from -1 to 32) onto player model space
             matrices.scale(1.0f / 16.0f, 1.0f / 16.0f, 1.0f / 16.0f);
             matrices.multiply(Vector3f.POSITIVE_Z.getDegreesQuaternion(180.0f));
             matrices.translate(-8.0f, -24.0f, -8.0f);
