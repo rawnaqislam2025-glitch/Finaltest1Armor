@@ -10,6 +10,9 @@
   "entrypoints": {
     "main": [
       "net.example.infinityarmor.InfinityArmorMod"
+    ],
+    "client": [
+      "net.example.infinityarmor.InfinityArmorClient"
     ]
   },
   "mixins": [
