@@ -23,18 +23,38 @@ public class InfinityArmorClient implements ClientModInitializer {
     public static final String MOD_ID = "infinityarmor";
     public static final Identifier ARMOR_MODEL_ID =
             new Identifier(MOD_ID, "item/anglerfish_armor");
-    public static final ModelIdentifier ARMOR_BAKED_MODEL_ID =
+    public static final ModelIdentifier ARMOR_ITEM_MODEL_ID =
+            new ModelIdentifier(MOD_ID, "anglerfish_armor", "inventory");
+    public static final ModelIdentifier ARMOR_RAW_MODEL_ID =
             new ModelIdentifier(ARMOR_MODEL_ID, "inventory");
     public static final Identifier ARMOR_TEXTURE_ID =
             new Identifier(MOD_ID, "textures/block/anglerfish_armor.png");
 
+    private static boolean loggedMissingModel = false;
+
     @Override
     public void onInitializeClient() {
-        ModelLoadingRegistry.INSTANCE.registerModelProvider((manager, out) -> out.accept(ARMOR_BAKED_MODEL_ID));
+        ModelLoadingRegistry.INSTANCE.registerModelProvider((manager, out) -> out.accept(ARMOR_MODEL_ID));
     }
 
     public static boolean isInfinityArmor(ItemStack stack) {
         return !stack.isEmpty() && stack.getItem() instanceof InfinityArmorItem;
+    }
+
+    public static BakedModel getArmorBakedModel() {
+        MinecraftClient client = MinecraftClient.getInstance();
+        BakedModel model = client.getBakedModelManager().getModel(ARMOR_ITEM_MODEL_ID);
+        if (model == null || model == client.getBakedModelManager().getMissingModel()) {
+            model = client.getBakedModelManager().getModel(ARMOR_RAW_MODEL_ID);
+        }
+        if (model == null || model == client.getBakedModelManager().getMissingModel()) {
+            if (!loggedMissingModel) {
+                loggedMissingModel = true;
+                System.err.println("[InfinityArmor] Could not find baked model for anglerfish_armor!");
+            }
+            return null;
+        }
+        return model;
     }
 
     public static class AnglerfishArmorFeatureRenderer<T extends LivingEntity, M extends BipedEntityModel<T>>
@@ -66,7 +86,7 @@ public class InfinityArmorClient implements ClientModInitializer {
                 return;
             }
 
-            BakedModel bakedModel = MinecraftClient.getInstance().getBakedModelManager().getModel(ARMOR_BAKED_MODEL_ID);
+            BakedModel bakedModel = getArmorBakedModel();
             if (bakedModel == null) {
                 return;
             }
