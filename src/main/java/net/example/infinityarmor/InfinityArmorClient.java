@@ -11,13 +11,19 @@ import net.minecraft.client.render.entity.feature.FeatureRenderer;
 import net.minecraft.client.render.entity.feature.FeatureRendererContext;
 import net.minecraft.client.render.entity.model.BipedEntityModel;
 import net.minecraft.client.render.model.BakedModel;
+import net.minecraft.client.render.model.BakedQuad;
 import net.minecraft.client.util.ModelIdentifier;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Quaternion;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
 
 public class InfinityArmorClient implements ClientModInitializer {
     public static final String MOD_ID = "infinityarmor";
@@ -83,6 +89,19 @@ public class InfinityArmorClient implements ClientModInitializer {
                 return;
             }
 
+            List<BakedQuad> quads = new ArrayList<>();
+            Random rand = new Random();
+            for (Direction dir : Direction.values()) {
+                rand.setSeed(42L);
+                quads.addAll(bakedModel.getQuads(null, dir, rand));
+            }
+            rand.setSeed(42L);
+            quads.addAll(bakedModel.getQuads(null, null, rand));
+
+            if (quads.isEmpty()) {
+                return;
+            }
+
             VertexConsumer consumer = vertexConsumers.getBuffer(TexturedRenderLayers.getEntityCutout());
 
             matrices.push();
@@ -93,14 +112,10 @@ public class InfinityArmorClient implements ClientModInitializer {
             matrices.multiply(new Quaternion(0.0f, 0.0f, 180.0f, true));
             matrices.translate(-8.0f, -24.0f, -8.0f);
 
-            MinecraftClient.getInstance().getItemRenderer().renderBakedItemModel(
-                    bakedModel,
-                    ItemStack.EMPTY,
-                    light,
-                    OverlayTexture.DEFAULT_UV,
-                    matrices,
-                    consumer
-            );
+            MatrixStack.Entry entry = matrices.peek();
+            for (BakedQuad quad : quads) {
+                consumer.quad(entry, quad, 1.0f, 1.0f, 1.0f, light, OverlayTexture.DEFAULT_UV);
+            }
             matrices.pop();
         }
     }
