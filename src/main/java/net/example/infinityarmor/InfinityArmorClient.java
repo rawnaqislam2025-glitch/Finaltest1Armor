@@ -1,5 +1,6 @@
 package net.example.infinityarmor;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.model.ModelLoadingRegistry;
 import net.minecraft.client.MinecraftClient;
@@ -101,7 +102,8 @@ public class InfinityArmorClient implements ClientModInitializer {
                 return;
             }
 
-            VertexConsumer consumer = vertexConsumers.getBuffer(TexturedRenderLayers.getEntityCutout());
+            RenderSystem.color4f(1.0f, 1.0f, 1.0f, 1.0f);
+            VertexConsumer consumer = vertexConsumers.getBuffer(TexturedRenderLayers.getEntityTranslucent());
 
             matrices.push();
             if (entity.isInSneakingPose()) {
@@ -115,6 +117,7 @@ public class InfinityArmorClient implements ClientModInitializer {
                 consumer.quad(entry, quad, 1.0f, 1.0f, 1.0f, light, OverlayTexture.DEFAULT_UV);
             }
             matrices.pop();
+            RenderSystem.color4f(1.0f, 1.0f, 1.0f, 1.0f);
         }
     }
 }
