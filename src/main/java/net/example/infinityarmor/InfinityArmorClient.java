@@ -4,7 +4,7 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.model.ModelLoadingRegistry;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.TexturedRenderLayers;
+import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.feature.FeatureRenderer;
@@ -17,6 +17,7 @@ import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Quaternion;
 
@@ -28,6 +29,8 @@ public class InfinityArmorClient implements ClientModInitializer {
     public static final String MOD_ID = "infinityarmor";
     public static final ModelIdentifier ARMOR_MODEL_ID =
             new ModelIdentifier("infinityarmor:anglerfish_armor#inventory");
+    public static final Identifier ANGLERFISH_TEXTURE =
+            new Identifier("infinityarmor", "textures/block/anglerfish_armor.png");
 
     private static final Random QUAD_RANDOM = new Random();
     private static boolean loggedMissingModel = false;
@@ -101,7 +104,7 @@ public class InfinityArmorClient implements ClientModInitializer {
                 return;
             }
 
-            VertexConsumer consumer = vertexConsumers.getBuffer(TexturedRenderLayers.getEntityCutout());
+            VertexConsumer consumer = vertexConsumers.getBuffer(RenderLayer.getEntityCutout(ANGLERFISH_TEXTURE));
 
             matrices.push();
             if (entity.isInSneakingPose()) {
