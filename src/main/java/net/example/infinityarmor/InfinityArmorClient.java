@@ -3,6 +3,7 @@ package net.example.infinityarmor;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.model.ModelLoadingRegistry;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumer;
@@ -78,12 +79,12 @@ public class InfinityArmorClient implements ClientModInitializer {
                 float headYaw,
                 float headPitch
         ) {
-            boolean equipped = isInfinityArmor(entity.getEquippedStack(EquipmentSlot.HEAD))
-                    || isInfinityArmor(entity.getEquippedStack(EquipmentSlot.CHEST))
-                    || isInfinityArmor(entity.getEquippedStack(EquipmentSlot.LEGS))
-                    || isInfinityArmor(entity.getEquippedStack(EquipmentSlot.FEET));
+            boolean hasHead = isInfinityArmor(entity.getEquippedStack(EquipmentSlot.HEAD));
+            boolean hasChest = isInfinityArmor(entity.getEquippedStack(EquipmentSlot.CHEST));
+            boolean hasLegs = isInfinityArmor(entity.getEquippedStack(EquipmentSlot.LEGS));
+            boolean hasFeet = isInfinityArmor(entity.getEquippedStack(EquipmentSlot.FEET));
 
-            if (!equipped) {
+            if (!hasHead && !hasChest && !hasLegs && !hasFeet) {
                 return;
             }
 
@@ -92,26 +93,80 @@ public class InfinityArmorClient implements ClientModInitializer {
                 return;
             }
 
-            List<BakedQuad> quads = new ArrayList<>();
+            List<BakedQuad> allQuads = new ArrayList<>();
             for (Direction dir : Direction.values()) {
                 QUAD_RANDOM.setSeed(42L);
-                quads.addAll(bakedModel.getQuads(null, dir, QUAD_RANDOM));
+                allQuads.addAll(bakedModel.getQuads(null, dir, QUAD_RANDOM));
             }
             QUAD_RANDOM.setSeed(42L);
-            quads.addAll(bakedModel.getQuads(null, null, QUAD_RANDOM));
+            allQuads.addAll(bakedModel.getQuads(null, null, QUAD_RANDOM));
 
-            if (quads.isEmpty()) {
+            if (allQuads.isEmpty()) {
                 return;
             }
 
-            VertexConsumer consumer = vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(ANGLERFISH_TEXTURE));
+            List<BakedQuad> headQuads = new ArrayList<>();
+            List<BakedQuad> chestQuads = new ArrayList<>();
+            List<BakedQuad> rightLegQuads = new ArrayList<>();
+            List<BakedQuad> leftLegQuads = new ArrayList<>();
 
-            matrices.push();
-            if (entity.isInSneakingPose()) {
-                matrices.translate(0.0, 0.2, 0.0);
+            for (BakedQuad quad : allQuads) {
+                int[] data = quad.getVertexData();
+                float avgX = 0f;
+                float avgY = 0f;
+                for (int i = 0; i < 4; i++) {
+                    int offset = i * 8;
+                    avgX += Float.intBitsToFloat(data[offset]);
+                    avgY += Float.intBitsToFloat(data[offset + 1]);
+                }
+                avgX *= 0.25f; // 0..1 block space (0.5 = center)
+                avgY *= 0.25f; // 0..2 block space (1.5 = neck, 0.75 = waist)
+
+                // Blockbench model Y: head is 21..32 (1.31..2.0), chest/shoulders 11..28 (0.68..1.75), legs -1..13 (-0.06..0.81)
+                if (avgY >= 1.38f && avgX >= 0.15f && avgX <= 0.85f) {
+                    headQuads.add(quad);
+                } else if (avgY >= 0.72f) {
+                    chestQuads.add(quad);
+                } else if (avgX >= 0.5f) {
+                    rightLegQuads.add(quad);
+                } else {
+                    leftLegQuads.add(quad);
+                }
             }
+
+            VertexConsumer consumer = vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(ANGLERFISH_TEXTURE));
+            M model = this.getContextModel();
+
+            if (hasHead) {
+                renderPartQuads(matrices, consumer, model.head, headQuads, 0.0, 1.5, 0.0, light);
+            }
+            if (hasChest) {
+                renderPartQuads(matrices, consumer, model.torso, chestQuads, 0.0, 1.5, 0.0, light);
+            }
+            if (hasLegs || hasFeet) {
+                renderPartQuads(matrices, consumer, model.rightLeg, rightLegQuads, 0.125, 0.75, 0.0, light);
+                renderPartQuads(matrices, consumer, model.leftLeg, leftLegQuads, -0.125, 0.75, 0.0, light);
+            }
+        }
+
+        private void renderPartQuads(
+                MatrixStack matrices,
+                VertexConsumer consumer,
+                ModelPart bone,
+                List<BakedQuad> quads,
+                double pivotX,
+                double pivotY,
+                double pivotZ,
+                int light
+        ) {
+            if (quads.isEmpty()) {
+                return;
+            }
+            matrices.push();
+            bone.rotate(matrices);
+            // Convert from bone-local space back to Blockbench world-origin space (1.5 = 24px neck, 0.75 = 12px hip)
             matrices.multiply(new Quaternion(180.0f, 0.0f, 0.0f, true));
-            matrices.translate(-0.5, -1.5, -0.5);
+            matrices.translate(-0.5 + pivotX, -pivotY, -0.5 + pivotZ);
 
             MatrixStack.Entry entry = matrices.peek();
             for (BakedQuad quad : quads) {
