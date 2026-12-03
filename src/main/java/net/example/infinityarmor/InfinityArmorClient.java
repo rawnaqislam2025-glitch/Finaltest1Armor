@@ -1,10 +1,12 @@
 package net.example.infinityarmor;
 
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.render.entity.LivingEntityRenderer;
 import net.minecraft.client.render.entity.feature.FeatureRenderer;
 import net.minecraft.client.render.entity.feature.FeatureRendererContext;
 import net.minecraft.client.render.entity.model.BipedEntityModel;
@@ -24,6 +26,17 @@ public class InfinityArmorClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        LivingEntityFeatureRendererRegistrationCallback.EVENT.register((entityType, entityRenderer, registrationHelper, context) -> {
+            if (entityRenderer instanceof LivingEntityRenderer<?, ?>) {
+                LivingEntityRenderer<?, ?> livingRenderer = (LivingEntityRenderer<?, ?>) entityRenderer;
+                if (livingRenderer.getModel() instanceof BipedEntityModel<?>) {
+                    @SuppressWarnings("unchecked")
+                    FeatureRendererContext<LivingEntity, BipedEntityModel<LivingEntity>> bipedContext =
+                            (FeatureRendererContext<LivingEntity, BipedEntityModel<LivingEntity>>) livingRenderer;
+                    registrationHelper.register(new AnglerfishArmorFeatureRenderer<>(bipedContext));
+                }
+            }
+        });
     }
 
     public static boolean isInfinityArmor(ItemStack stack) {
@@ -75,11 +88,9 @@ public class InfinityArmorClient implements ClientModInitializer {
             InfinityArmorModel<T> armorModel = isLegs ? leggingsModel : mainArmorModel;
             Identifier texture = isLegs ? LEGS_TEXTURE : ARMOR_TEXTURE;
 
-            // Sync exact pose, sneak state, arm swings, head yaw/pitch, and leg stride from player
             this.getContextModel().setAttributes(armorModel);
             armorModel.setSlotVisibility(slot);
 
-            // Full-bright Avaritia glow (0xF000F0 = 15728880) + enchanted glint support
             int fullBright = 15728880;
             VertexConsumer consumer = ItemRenderer.getArmorGlintConsumer(
                     vertexConsumers,
