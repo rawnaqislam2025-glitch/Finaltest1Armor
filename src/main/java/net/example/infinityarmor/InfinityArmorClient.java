@@ -4,7 +4,7 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.model.ModelLoadingRegistry;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.TexturedRenderLayers;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.feature.FeatureRenderer;
@@ -14,12 +14,11 @@ import net.minecraft.client.render.model.BakedModel;
 import net.minecraft.client.render.model.BakedQuad;
 import net.minecraft.client.util.ModelIdentifier;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.util.math.Vec3f;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.item.ItemStack;
-import net.minecraft.util.Identifier;
 import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Quaternion;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -29,8 +28,6 @@ public class InfinityArmorClient implements ClientModInitializer {
     public static final String MOD_ID = "infinityarmor";
     public static final ModelIdentifier ARMOR_MODEL_ID =
             new ModelIdentifier("infinityarmor:anglerfish_armor#inventory");
-    public static final Identifier ARMOR_TEXTURE =
-            new Identifier(MOD_ID, "textures/block/anglerfish_armor.png");
 
     private static boolean loggedMissingModel = false;
 
@@ -59,6 +56,8 @@ public class InfinityArmorClient implements ClientModInitializer {
 
     public static class AnglerfishArmorFeatureRenderer<T extends LivingEntity, M extends BipedEntityModel<T>>
             extends FeatureRenderer<T, M> {
+
+        private final Random quadRandom = new Random();
 
         public AnglerfishArmorFeatureRenderer(FeatureRendererContext<T, M> context) {
             super(context);
@@ -92,25 +91,24 @@ public class InfinityArmorClient implements ClientModInitializer {
             }
 
             List<BakedQuad> quads = new ArrayList<>();
-            Random rand = new Random();
             for (Direction dir : Direction.values()) {
-                rand.setSeed(42L);
-                quads.addAll(bakedModel.getQuads(null, dir, rand));
+                quadRandom.setSeed(42L);
+                quads.addAll(bakedModel.getQuads(null, dir, quadRandom));
             }
-            rand.setSeed(42L);
-            quads.addAll(bakedModel.getQuads(null, null, rand));
+            quadRandom.setSeed(42L);
+            quads.addAll(bakedModel.getQuads(null, null, quadRandom));
 
             if (quads.isEmpty()) {
                 return;
             }
 
-            VertexConsumer consumer = vertexConsumers.getBuffer(RenderLayer.getEntityCutout(ARMOR_TEXTURE));
+            VertexConsumer consumer = vertexConsumers.getBuffer(TexturedRenderLayers.getEntityCutout());
 
             matrices.push();
             if (entity.isInSneakingPose()) {
                 matrices.translate(0.0, 0.2, 0.0);
             }
-            matrices.multiply(new Quaternion(180.0f, 0.0f, 0.0f, true));
+            matrices.multiply(Vec3f.POSITIVE_X.getDegreesQuaternion(180.0f));
             matrices.translate(-0.5, -1.5, -0.5);
 
             MatrixStack.Entry entry = matrices.peek();
