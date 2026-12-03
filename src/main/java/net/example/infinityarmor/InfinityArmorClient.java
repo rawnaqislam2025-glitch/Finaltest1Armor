@@ -135,16 +135,16 @@ public class InfinityArmorClient implements ClientModInitializer {
             VertexConsumer consumer = vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(ANGLERFISH_TEXTURE));
             M model = this.getContextModel();
 
-            // ModelPart space uses 16 units per block, with Y down and origin at bone pivot
+            // Convert from block space (0..1) into 16px model space with Y flipped down
             if (hasHead) {
-                renderBoneQuads(matrices, consumer, model.head, headQuads, -8.0, -24.0, -8.0, light);
+                renderBoneQuads(matrices, consumer, model.head, headQuads, -0.5, 1.5, -0.5, light);
             }
             if (hasChest) {
-                renderBoneQuads(matrices, consumer, model.body, bodyQuads, -8.0, -24.0, -8.0, light);
+                renderBoneQuads(matrices, consumer, model.body, bodyQuads, -0.5, 0.75, -0.5, light);
             }
             if (hasLegs || hasFeet) {
-                renderBoneQuads(matrices, consumer, model.rightLeg, rightLegQuads, -6.0, -12.0, -8.0, light);
-                renderBoneQuads(matrices, consumer, model.leftLeg, leftLegQuads, -10.0, -12.0, -8.0, light);
+                renderBoneQuads(matrices, consumer, model.rightLeg, rightLegQuads, -0.375, 0.0, -0.5, light);
+                renderBoneQuads(matrices, consumer, model.leftLeg, leftLegQuads, -0.625, 0.0, -0.5, light);
             }
         }
 
@@ -153,9 +153,9 @@ public class InfinityArmorClient implements ClientModInitializer {
                 VertexConsumer consumer,
                 ModelPart bone,
                 List<BakedQuad> quads,
-                double pixelOffsetX,
-                double pixelOffsetY,
-                double pixelOffsetZ,
+                double blockOffsetX,
+                double blockOffsetY,
+                double blockOffsetZ,
                 int light
         ) {
             if (quads.isEmpty()) {
@@ -163,9 +163,8 @@ public class InfinityArmorClient implements ClientModInitializer {
             }
             matrices.push();
             bone.rotate(matrices);
-            // BakedQuad vertices are in block units (0..1); scale to 16px model units and flip Y
-            matrices.scale(16.0f, -16.0f, 16.0f);
-            matrices.translate(pixelOffsetX / 16.0, pixelOffsetY / 16.0, pixelOffsetZ / 16.0);
+            matrices.scale(1.0f, -1.0f, 1.0f);
+            matrices.translate(blockOffsetX, blockOffsetY, blockOffsetZ);
 
             MatrixStack.Entry entry = matrices.peek();
             for (BakedQuad quad : quads) {
