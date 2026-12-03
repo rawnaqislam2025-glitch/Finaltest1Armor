@@ -38,7 +38,7 @@ public class InfinityArmorMaterial implements ArmorMaterial {
 
     @Override
     public String getName() {
-        return "infinityarmor:infinity";
+        return "infinity";
     }
 
     @Override
