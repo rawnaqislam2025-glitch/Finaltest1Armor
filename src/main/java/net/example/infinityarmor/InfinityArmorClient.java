@@ -92,48 +92,80 @@ public class InfinityArmorClient implements ClientModInitializer {
                 return;
             }
 
-            List<BakedQuad> quads = new ArrayList<>();
+            List<BakedQuad> allQuads = new ArrayList<>();
             for (Direction dir : Direction.values()) {
                 QUAD_RANDOM.setSeed(42L);
-                quads.addAll(bakedModel.getQuads(null, dir, QUAD_RANDOM));
+                allQuads.addAll(bakedModel.getQuads(null, dir, QUAD_RANDOM));
             }
             QUAD_RANDOM.setSeed(42L);
-            quads.addAll(bakedModel.getQuads(null, null, QUAD_RANDOM));
+            allQuads.addAll(bakedModel.getQuads(null, null, QUAD_RANDOM));
 
-            if (quads.isEmpty()) {
+            if (allQuads.isEmpty()) {
                 return;
+            }
+
+            List<BakedQuad> headQuads = new ArrayList<>();
+            List<BakedQuad> bodyQuads = new ArrayList<>();
+            List<BakedQuad> rightLegQuads = new ArrayList<>();
+            List<BakedQuad> leftLegQuads = new ArrayList<>();
+
+            for (BakedQuad quad : allQuads) {
+                int[] data = quad.getVertexData();
+                float avgX = 0f;
+                float avgY = 0f;
+                for (int i = 0; i < 4; i++) {
+                    int offset = i * 8;
+                    avgX += Float.intBitsToFloat(data[offset]);
+                    avgY += Float.intBitsToFloat(data[offset + 1]);
+                }
+                avgX *= 0.25f;
+                avgY *= 0.25f;
+
+                if (avgY >= 1.35f) {
+                    headQuads.add(quad);
+                } else if (avgY >= 0.75f) {
+                    bodyQuads.add(quad);
+                } else if (avgX >= 0.5f) {
+                    rightLegQuads.add(quad);
+                } else {
+                    leftLegQuads.add(quad);
+                }
             }
 
             VertexConsumer consumer = vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(ANGLERFISH_TEXTURE));
             M model = this.getContextModel();
 
+            // ModelPart space uses 16 units per block, with Y down and origin at bone pivot
             if (hasHead) {
-                renderAligned(matrices, consumer, model.head, quads, -0.5, -0.5, -0.5, light);
+                renderBoneQuads(matrices, consumer, model.head, headQuads, -8.0, -24.0, -8.0, light);
             }
             if (hasChest) {
-                renderAligned(matrices, consumer, model.body, quads, -0.5, 0.0, -0.5, light);
-                renderAligned(matrices, consumer, model.rightArm, quads, -0.1875, -0.125, -0.5, light);
-                renderAligned(matrices, consumer, model.leftArm, quads, -0.8125, -0.125, -0.5, light);
+                renderBoneQuads(matrices, consumer, model.body, bodyQuads, -8.0, -24.0, -8.0, light);
             }
             if (hasLegs || hasFeet) {
-                renderAligned(matrices, consumer, model.rightLeg, quads, -0.375, 0.0, -0.5, light);
-                renderAligned(matrices, consumer, model.leftLeg, quads, -0.625, 0.0, -0.5, light);
+                renderBoneQuads(matrices, consumer, model.rightLeg, rightLegQuads, -6.0, -12.0, -8.0, light);
+                renderBoneQuads(matrices, consumer, model.leftLeg, leftLegQuads, -10.0, -12.0, -8.0, light);
             }
         }
 
-        private void renderAligned(
+        private void renderBoneQuads(
                 MatrixStack matrices,
                 VertexConsumer consumer,
                 ModelPart bone,
                 List<BakedQuad> quads,
-                double offsetX,
-                double offsetY,
-                double offsetZ,
+                double pixelOffsetX,
+                double pixelOffsetY,
+                double pixelOffsetZ,
                 int light
         ) {
+            if (quads.isEmpty()) {
+                return;
+            }
             matrices.push();
             bone.rotate(matrices);
-            matrices.translate(offsetX, offsetY, offsetZ);
+            // BakedQuad vertices are in block units (0..1); scale to 16px model units and flip Y
+            matrices.scale(16.0f, -16.0f, 16.0f);
+            matrices.translate(pixelOffsetX / 16.0, pixelOffsetY / 16.0, pixelOffsetZ / 16.0);
 
             MatrixStack.Entry entry = matrices.peek();
             for (BakedQuad quad : quads) {
